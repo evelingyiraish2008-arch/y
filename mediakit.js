@@ -226,13 +226,14 @@ function webSearchLinks(query, kind = 'works') {
  * Búsquedas que suelen dar buen resultado según qué buscas, para tocarlas en vez de escribirlas:
  * reparto, sinopsis, etiquetas, dónde verla… Cada una es { label, query }.
  */
-function webSuggestions({ name = '', kind = 'works', type = '', bl = false } = {}) {
+function webSuggestions({ name = '', kind = 'works', type = '', bl = false, seriesType = '' } = {}) {
     const n = String(name || '').trim();
     if (!n) return [];
     const s = (label, extra) => ({ label, query: extra ? `${n} ${extra}` : n });
     if (kind === 'persons') return [s('Todo sobre él/ella'), s('Filmografía', 'filmografía'), s('Nombre real', 'nombre real'), s('Dramas y series', 'dramas series'), s('Como director/a', 'director'), s('Redes sociales', 'instagram')];
     if (kind === 'couples') return [s('La pareja'), s('Sus dramas juntos', 'dramas juntos'), s('Momentos', 'moments'), s('Fanart', 'fanart'), s('Behind the scenes', 'behind the scenes')];
     if (kind === 'collections') return [s('Ideas parecidas', 'recomendaciones'), s('Estética', 'aesthetic')];
+    if (seriesType === 'Variedad') return [s('El programa'), s('Episodios', 'episodios'), s('Invitados por episodio', 'invitados episodios'), s('Miembros y presentadores', 'miembros presentadores cast'), s('Subtitulado en español', 'sub español'), s('Dónde verlo', 'dónde ver'), s('Mejores momentos', 'mejores momentos'), s('Lista de episodios (wiki)', 'wiki episode list')];
     if (type === 'book') return [s('La obra'), s('Autor/a', 'autor'), s('Sinopsis', 'sinopsis'), s('Reseñas', 'reseña'), s('Saga o continuación', 'saga')];
     if (type === 'manhwa') return [s('La obra', 'manhwa'), s('Dónde leerla', 'dónde leer'), s('Capítulos', 'capítulos'), s('Autor/a', 'autor'), s('Personajes', 'personajes'), s('Etiquetas y géneros', 'tags géneros')];
     return [s('La obra', bl ? 'BL' : ''), s('Reparto', 'reparto'), s('Director/a', 'director'), s('Personajes y actores', 'personajes actores'), s('Sinopsis', 'sinopsis'), s('Etiquetas y géneros', 'tags géneros'), s('Dónde verla', 'dónde ver'), s('Wiki o ficha', 'wiki')];

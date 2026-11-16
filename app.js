@@ -335,6 +335,8 @@ function renderSeries() {
     const year = val('seriesYearFilter'), type = val('seriesTypeFilter');
     if (year !== 'all') list = list.filter(w => String(w.year) === year);
     if (type !== 'all') list = list.filter(w => (w.seriesType || 'Serie') === type);
+    const vkind = val('seriesKindFilter');
+    if (vkind && vkind !== 'all') list = list.filter(w => w.varietyKind === vkind);
 
     $('seriesCountAll').textContent = all.length;
     $('seriesCountBl').textContent = all.filter(w => w.bl).length;
@@ -672,7 +674,7 @@ function searchAll(raw, limit = 12) {
         return searchWorks(appData.works, raw).slice(0, limit).map(w => ({ kind: 'work', id: w.id, title: w.title, sub: `${TYPE_META[w.type].icon} ${getTypeLabel(w.type)} · ${getStatusLabel(w.status)}`, image: w.image, ph: w.type }));
     }
     appData.works.forEach(w => {
-        if (norm([w.title, w.tags, w.author, w.actors, w.studio].join(' ')).includes(q))
+        if (norm([w.title, w.tags, w.author, w.actors, w.studio, w.varietyKind, w.seriesType === 'Variedad' ? 'variedad variedades' : ''].join(' ')).includes(q))
             results.push({ kind: 'work', id: w.id, title: w.title, sub: `${TYPE_META[w.type].icon} ${getTypeLabel(w.type)} · ${getStatusLabel(w.status)}`, image: w.image, ph: w.type });
     });
     // Personas: por su nombre artístico, nativo, de nacimiento o apodo (si coincide otro nombre, se dice cuál)
@@ -689,6 +691,7 @@ function searchAll(raw, limit = 12) {
     return results.slice(0, limit);
 }
 function openResult(r) {
+    rememberSearch($('globalSearch').value);
     if (r.kind === 'work' || r.kind === 'note') openDetail(r.id);
     else if (r.kind === 'person') openPersonDetail(r.id);
     else if (r.kind === 'couple') openCoupleDetail(r.id);
@@ -970,6 +973,7 @@ function setFormType(type) {
     if ($('seasonsEditor') && $('workModal').classList.contains('active')) renderSeasonsEditor(readSeasonsEditor());
     const pv = $('workImagePreview');
     if (!$('f_image').value) pv.src = PH[type];
+    applyVarietyUi();
 }
 function updateRangeOutputs(root = document) {
     root.querySelectorAll('input[type=range][data-out]').forEach(r => {
@@ -1021,6 +1025,7 @@ function fillWorkForm(src) {
     updateTitleHint();
     updateTagsHint();
     updateMoreDetails();
+    applyVarietyUi();
 }
 /** "Más detalles" se abre solo si ya tiene algo escrito (o lo trajo "Rellenar datos"). */
 function updateMoreDetails() {
@@ -1079,7 +1084,7 @@ function collectWorkForm() {
     return data;
 }
 /** Campos opcionales de "Más detalles" (se guardan solo si tienen algo). */
-const WORK_DETAIL_FIELDS = ['altTitle', 'airStatus', 'runtime', 'language', 'basedOn', 'score', 'officialUrl', 'publisher', 'firstAired', 'lastAired', 'specialsTotal', 'specialsSeen'];
+const WORK_DETAIL_FIELDS = ['varietyKind', 'altTitle', 'airStatus', 'runtime', 'language', 'basedOn', 'score', 'officialUrl', 'publisher', 'firstAired', 'lastAired', 'specialsTotal', 'specialsSeen'];
 function saveWork() {
     const data = collectWorkForm();
     if (!data.title) { showToast('⚠️ El título es obligatorio', 'error'); $('f_title').focus(); return; }
@@ -1305,7 +1310,7 @@ function renderDetail(fresh = false) {
     const inColls = appData.collections.filter(c => collectionHas(c, w.id));
     const rel = [
         ['Autor', w.author, 'author'], ['Estudio', w.studio], ['Plataforma', w.platform], ['Género', w.genre], ['País', w.country],
-        ['Actores', w.actors, 'actors'], ['Directores', w.directors, 'directors'],
+        [w.seriesType === 'Variedad' ? 'Presentadores e invitados' : 'Actores', w.actors, 'actors'], ['Formato', w.varietyKind], ['Directores', w.directors, 'directors'],
         ['Temporadas', w.type === 'anime' && w.seasons ? w.seasons : ''], ['Temporada', w.type === 'manhwa' && w.season ? w.season : ''],
         ['Emisión', (WEEK.find(d => d.day === getAirDay(w)) || {}).short || ''],
         ['Título original', w.altTitle], ['Estado de emisión', w.airStatus], ['Duración', Number(w.runtime) ? `${w.runtime} min${w.type === 'series' && w.seriesType === 'Película' ? '' : ' por episodio'}` : ''],

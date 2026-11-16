@@ -45,6 +45,8 @@ const APP_SHELL = [
     './watch.js',
     './couplekit.js',
     './queuekit.js',
+    './varietykit.js',
+    './variety.js',
     './queue.js',
     './characters.js',
     './web.js',

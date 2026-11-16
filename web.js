@@ -8,7 +8,7 @@
  */
 'use strict';
 
-let webState = { query: '', kind: 'works', type: '', bl: false };
+let webState = { query: '', kind: 'works', type: '', bl: false, seriesType: '' };
 function webOpen(url) { window.open(url, '_blank', 'noopener,noreferrer'); }
 const webLink = (id, q, kind = 'works') => (webSearchLinks(q, kind).find(l => l.id === id) || {}).url || '';
 
@@ -22,8 +22,8 @@ function webFooterHtml(raw) {
         <button type="button" class="chip chip-muted" data-act="web-query" data-id="${esc(q)}">Más…</button></div>`;
 }
 /** Abre la ventana de búsqueda en internet. */
-function openWebSearch({ query = '', kind = 'works', type = '', bl = false } = {}) {
-    webState = { query: String(query || '').trim(), kind, type, bl };
+function openWebSearch({ query = '', kind = 'works', type = '', bl = false, seriesType = '' } = {}) {
+    webState = { query: String(query || '').trim(), kind, type, bl, seriesType };
     const titles = { works: '🌐 Buscar la obra en internet', persons: '🌐 Buscar a la persona en internet', couples: '🌐 Buscar la pareja en internet', collections: '🌐 Buscar ideas en internet' };
     openSheet(titles[kind] || '🌐 Buscar en internet', renderWebSearch);
     setTimeout(() => { const i = $('webQ'); if (i) { i.focus(); i.select(); } }, 80);
@@ -31,7 +31,7 @@ function openWebSearch({ query = '', kind = 'works', type = '', bl = false } = {
 function renderWebSearch() {
     const s = webState;
     const links = webSearchLinks(s.query || ' ', s.kind);
-    const sugg = webSuggestions({ name: s.query, kind: s.kind, type: s.type, bl: s.bl });
+    const sugg = webSuggestions({ name: s.query, kind: s.kind, type: s.type, bl: s.bl, seriesType: s.seriesType });
     const others = links.filter(l => !l.main);
     return `<form class="img-search-form" id="webForm" role="search">
             <input type="search" class="text-input" id="webQ" value="${esc(s.query)}" placeholder="¿Qué quieres buscar?" autocomplete="off" aria-label="Buscar en internet">
@@ -54,7 +54,7 @@ FEATURE_ACTIONS['web-go'] = (id, el) => {
     if (url) webOpen(url);
 };
 FEATURE_ACTIONS['web-query'] = q => openWebSearch({ query: q });
-FEATURE_ACTIONS['web-work'] = id => { const w = getWorkById(id); if (w) openWebSearch({ query: w.title, kind: 'works', type: w.type, bl: !!w.bl }); };
+FEATURE_ACTIONS['web-work'] = id => { const w = getWorkById(id); if (w) openWebSearch({ query: w.title, kind: 'works', type: w.type, bl: !!w.bl, seriesType: w.seriesType || '' }); };
 FEATURE_ACTIONS['web-person'] = id => { const p = getPersonById(id); if (p) openWebSearch({ query: p.name, kind: 'persons' }); };
 FEATURE_ACTIONS['web-couple'] = id => { const c = getCoupleById(id); if (c) openWebSearch({ query: coupleTitle(c), kind: 'couples' }); };
 document.addEventListener('submit', e => {

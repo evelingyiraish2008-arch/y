@@ -2130,3 +2130,12 @@ a.btn { text-decoration: none; }
 .char-pair { display: inline-flex; align-items: center; gap: 4px; }
 .char-link { font: inherit; text-align: left; padding: 0; }
 @media (max-width: 480px) { .char-head { flex-direction: column; align-items: center; text-align: center; } .char-meta, .char-actions { justify-content: center; } }
+
+/* ---------- Variedades y búsquedas recientes ---------- */
+.variety-list { display: flex; flex-direction: column; gap: 6px; }
+.variety-row { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--border, rgba(127,127,127,.25)); border-radius: var(--radius-md, 12px); }
+.variety-row .info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.variety-row .info b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.variety-row.is-owned { opacity: .7; }
+.search-home { padding: 10px 12px; }
+.search-home .detail-section-title { display: flex; justify-content: space-between; align-items: center; margin: 4px 0 6px; }

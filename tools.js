@@ -74,6 +74,8 @@ async function applyMeta(i) {
     const current = collectWorkForm();
     const patch = mergeMetadata(current, meta, { overwrite });
     delete patch.title; // el título lo dejas como lo escribiste
+    // Un programa de variedades se guarda como tal aunque el formulario traiga "Serie" por defecto
+    if (meta.seriesType === 'Variedad' && (!current.seriesType || current.seriesType === 'Serie')) patch.seriesType = 'Variedad';
     // Sinopsis en español: si la fuente la trae en otro idioma se traduce (si falla, se deja la original)
     const wantTranslate = $('metaTranslate') ? $('metaTranslate').checked : appData.settings.autoTranslate !== false;
     if ($('metaTranslate') && wantTranslate !== (appData.settings.autoTranslate !== false)) { appData.settings.autoTranslate = wantTranslate; saveData(); }

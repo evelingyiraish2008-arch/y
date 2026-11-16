@@ -15,6 +15,7 @@
 
 const QUERY_FIELDS = {
     tipo: 'type', type: 'type',
+    formato: 'varietyKind', format: 'varietyKind',
     estado: 'status', status: 'status',
     nota: 'rating', rating: 'rating', valoracion: 'rating', estrellas: 'rating',
     ano: 'year', year: 'year',
@@ -91,13 +92,13 @@ function compareDate(actual, op, wanted) {
     if (op === '<=') return cut <= b;
     return cut === b;
 }
-const textOf = w => norm([w.title, w.author, w.studio, w.platform, w.actors, w.directors, w.tags, w.genre, w.country, w.synopsis].join(' '));
+const textOf = w => norm([w.seriesType === 'Variedad' ? 'variedad variedades' : '', w.varietyKind, w.title, w.author, w.studio, w.platform, w.actors, w.directors, w.tags, w.genre, w.country, w.synopsis].join(' '));
 function matchCondition(w, c) {
     const v = norm(c.value);
     let ok;
     switch (c.field) {
         case 'text': ok = textOf(w).includes(v); break;
-        case 'type': ok = w.type === (TYPE_WORDS_Q[v] || v) || (v === 'pelicula' && w.seriesType === 'Película'); break;
+        case 'type': ok = w.type === (TYPE_WORDS_Q[v] || v) || (v === 'pelicula' && w.seriesType === 'Película') || (/^(variedad|variedades|variety|reality|talk ?show|concurso)$/.test(v) && w.seriesType === 'Variedad'); break;
         case 'status': ok = (STATUS_WORDS_Q[v.replace(/\s/g, '')] || [v]).includes(w.status); break;
         case 'rating': case 'year': case 'spicy': case 'sadness': ok = compareNum(w[c.field], c.op, c.value); break;
         case 'progress': ok = compareNum(getProgress(w), c.op, c.value.replace('%', '')); break;
@@ -118,7 +119,7 @@ function searchWorks(works, str) {
 }
 /** Descripción en palabras de una búsqueda (para el asistente). */
 function describeQuery(str) {
-    const names = { type: 'tipo', status: 'estado', rating: 'valoración', year: 'año', tags: 'etiqueta', author: 'autor', actors: 'actor', directors: 'director', studio: 'estudio', platform: 'plataforma', country: 'país', genre: 'género', spicy: 'spicy', sadness: 'tristeza', progress: 'progreso', startDate: 'inicio', endDate: 'fin', createdAt: 'agregada', title: 'título' };
+    const names = { type: 'tipo', status: 'estado', rating: 'valoración', year: 'año', tags: 'etiqueta', author: 'autor', actors: 'actor', directors: 'director', studio: 'estudio', platform: 'plataforma', country: 'país', genre: 'género', spicy: 'spicy', sadness: 'tristeza', progress: 'progreso', startDate: 'inicio', endDate: 'fin', createdAt: 'agregada', title: 'título', varietyKind: 'formato' };
     const opText = { ':': 'es', '=': 'es', '>': 'mayor que', '>=': 'de al menos', '<': 'menor que', '<=': 'de como mucho' };
     return parseQuery(str).map(g => g.map(c => {
         let s;
@@ -173,6 +174,13 @@ function filterByDate(works, key, now = Date.now()) {
     return works.filter(w => inside(w.endDate) || inside(w.startDate) || inside(created(w)));
 }
 
+/** Búsquedas recientes: la nueva va primero, sin repetir (sin importar mayúsculas), hasta `max`. */
+function pushRecentSearch(list, q, max = 8) {
+    const t = String(q || '').trim();
+    if (t.length < 2) return list;
+    return [t, ...list.filter(x => norm(x) !== norm(t))].slice(0, max);
+}
+
 if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { tokenize, isAdvancedQuery, parseQuery, matchQuery, searchWorks, describeQuery, workSimilarity, similarWorks, filterByDate, DATE_FILTERS };
+    module.exports = { pushRecentSearch, tokenize, isAdvancedQuery, parseQuery, matchQuery, searchWorks, describeQuery, workSimilarity, similarWorks, filterByDate, DATE_FILTERS };
 }
