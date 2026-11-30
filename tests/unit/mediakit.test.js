@@ -97,3 +97,31 @@ test('imágenes de otras webs: servicio para poder recortarlas y fuentes más ac
     assert.ok(!mk.activeSources({}, 'photo').includes('google')); // sin clave no
     assert.equal(mk.suggestQueries({ name: 'Perth', kind: 'persons', year: 2026 })[1], 'Perth 2026');
 });
+
+test('fotos de personas: la foto principal de Wikidata y todas las de TMDB', () => {
+    const { imgParseWikidataImages, imgParseTmdbImages } = require('../../mediakit.js');
+    const wd = imgParseWikidataImages({ entities: {
+        Q1: { id: 'Q1', labels: { en: { value: 'Park Seo-joon' } }, claims: { P18: [{ mainsnak: { datavalue: { value: 'Park Seo-joon 2023.jpg' } } }] } },
+        Q2: { id: 'Q2', labels: { en: { value: 'Sin foto' } }, claims: {} },
+        Q3: { id: 'Q3', labels: { en: { value: 'Un vídeo' } }, claims: { P18: [{ mainsnak: { datavalue: { value: 'clip.webm' } } }] } }
+    } });
+    assert.equal(wd.length, 1);
+    assert.equal(wd[0].origin, 'wikidata');
+    assert.match(wd[0].src, /Special:FilePath\/Park%20Seo-joon%202023\.jpg\?width=900$/);
+    const tm = imgParseTmdbImages({ id: 7, profiles: [{ file_path: '/a.jpg', vote_average: 1, width: 500, height: 750 }, { file_path: '/b.jpg', vote_average: 5, width: 800, height: 1200 }] }, 'Gong Yoo');
+    assert.deepEqual(tm.map(r => r.src.split('/').pop()), ['b.jpg', 'a.jpg']);
+    assert.equal(tm[0].title, 'Gong Yoo');
+});
+test('photoScore: prefiere vertical, grande y reciente; baja lo apaisado o diminuto', () => {
+    const { photoScore, sortPhotos } = require('../../mediakit.js');
+    const now = Date.parse('2026-06-01');
+    const recent = { o: 'vertical', w: 800, h: 1200, date: '2026-01-10T00:00:00Z', origin: 'commonsnew' };
+    const old = { o: 'vertical', w: 800, h: 1200, date: '2012-01-10T00:00:00Z', origin: 'commons' };
+    const wide = { o: 'horizontal', w: 1600, h: 900, origin: 'commons' };
+    const tiny = { o: 'square', w: 100, h: 100, origin: 'openverse' };
+    assert.ok(photoScore(recent, now) > photoScore(old, now));
+    assert.ok(photoScore(old, now) > photoScore(wide, now));
+    assert.ok(photoScore(wide, now) > photoScore(tiny, now) - 10);
+    assert.deepEqual(sortPhotos([wide, old, tiny, recent], now), [recent, old, wide, tiny]);
+    assert.deepEqual(sortPhotos([{ ...old, id: 1 }, { ...old, id: 2 }], now).map(r => r.id), [1, 2]); // empate: mismo orden
+});

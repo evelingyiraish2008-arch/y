@@ -79,7 +79,7 @@ test('huérfanas: solo las creadas desde una obra que ya no aparecen en nada', (
 
 test('fuentes de imágenes: activas según ajustes y claves', () => {
     assert.deepEqual(m.activeSources({}, 'banner'), ['anilist', 'wikipedia', 'commons', 'commonsnew', 'openverse']);
-    assert.deepEqual(m.activeSources({ tmdbKey: 'x' }, 'photo'), ['anilist', 'tmdb', 'wikipedia', 'commons', 'commonsnew', 'openverse', 'jikan']);
+    assert.deepEqual(m.activeSources({ tmdbKey: 'x' }, 'photo'), ['anilist', 'tmdb', 'wikidata', 'wikipedia', 'commons', 'commonsnew', 'openverse', 'jikan']);
     assert.deepEqual(m.activeSources({ imageSourceOrder: ['commons'], imageSourcesOff: ['anilist'], googleKey: 'k' }, 'banner'), ['commons', 'wikipedia', 'commonsnew', 'openverse']); // Google también necesita el cx
     assert.deepEqual(m.activeSources({ googleKey: 'k', googleCx: 'c' }, 'poster').slice(-1), ['google']);
 });
@@ -152,4 +152,19 @@ test('personajes: parejas entre ellos (en los dos sentidos) y la pareja real de 
     const couples = [{ id: 'k', personA: 'p2', personB: 'p1' }, { id: 'z', personA: 'p1', personB: 'p9' }];
     assert.deepEqual(k.couplesForCharacters(w.characters[0], w.characters[1], couples).map(c => c.id), ['k']);
     assert.deepEqual(k.couplesForCharacters(w.characters[0], w.characters[2], couples), []);
+});
+
+test('banderas: reconoce países y gentilicios en español', () => {
+    assert.equal(k.flagEmoji('Corea del Sur'), '🇰🇷');
+    assert.equal(k.flagEmoji('coreano'), '🇰🇷');
+    assert.equal(k.flagEmoji('Tailandia'), '🇹🇭');
+    assert.equal(k.flagEmoji('  JAPÓN '), '🇯🇵');
+    assert.equal(k.flagEmoji('Estados Unidos'), '🇺🇸');
+    assert.equal(k.flagEmoji('Narnia'), '');
+    assert.equal(k.flagEmoji(''), '');
+});
+test('el nombre real es el de nacimiento y, si no, el nativo', () => {
+    assert.equal(k.realNameOf({ birthName: 'Vachirawit Chivaaree', nativeName: 'ไบร์ท' }), 'Vachirawit Chivaaree');
+    assert.equal(k.realNameOf({ nativeName: 'ไบร์ท' }), 'ไบร์ท');
+    assert.equal(k.realNameOf({}), '');
 });

@@ -148,7 +148,7 @@ function suggestOperators(raw, values = {}, limit = 6) {
     return (values[key] || []).filter(v => skFold(v).startsWith(typed) && skFold(v) !== typed).slice(0, limit)
         .map(v => ({ label: `${key}:${v}`, hint: '', insert: `${neg}${key}:${quoteIfNeeded(v)}` }));
 }
-const topValues = (arr, max = 40) => {
+const skTopValues = (arr, max = 40) => {
     const count = new Map();
     arr.forEach(v => { const k = String(v).trim(); if (k) count.set(k, (count.get(k) || 0) + 1); });
     return [...count.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'es')).slice(0, max).map(([k]) => k);
@@ -158,18 +158,18 @@ function operatorValues(works, customLists = []) {
     const live = (works || []).filter(w => !w.trashedAt);
     return {
         tipo: ['libro', 'serie', 'pelicula', 'variedad', 'anime', 'manhwa'],
-        formato: topValues(live.map(w => w.varietyKind)),
+        formato: skTopValues(live.map(w => w.varietyKind)),
         estado: ['pendiente', 'viendo', 'leyendo', 'terminado'],
-        pais: topValues(live.map(w => w.country)),
-        plataforma: topValues(live.map(w => w.platform)),
+        pais: skTopValues(live.map(w => w.country)),
+        plataforma: skTopValues(live.map(w => w.platform)),
         nota: ['5', '>=4', '>=3'],
-        ano: topValues(live.map(w => w.year)),
-        tag: topValues(live.flatMap(w => skList(w.tags))),
-        actor: topValues(live.flatMap(w => skList(w.actors))),
-        director: topValues(live.flatMap(w => skList(w.directors))),
-        genero: topValues(live.map(w => w.genre)),
+        ano: skTopValues(live.map(w => w.year)),
+        tag: skTopValues(live.flatMap(w => skList(w.tags))),
+        actor: skTopValues(live.flatMap(w => skList(w.actors))),
+        director: skTopValues(live.flatMap(w => skList(w.directors))),
+        genero: skTopValues(live.map(w => w.genre)),
         lista: [...LIST_PRESETS.map(l => l.id), ...customLists.map(l => l.id)],
-        invitado: topValues(live.flatMap(w => (w.episodeGuests || []).flatMap(g => skList(g.guests))))
+        invitado: skTopValues(live.flatMap(w => (w.episodeGuests || []).flatMap(g => skList(g.guests))))
     };
 }
 

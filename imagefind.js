@@ -27,8 +27,22 @@ const SOURCE_FETCH = {
     },
     async tmdb(q, use) {
         const kind = use === 'photo' ? 'person' : 'multi';
-        const json = await imgJson(`https://api.themoviedb.org/3/search/${kind}?api_key=${encodeURIComponent(appData.settings.tmdbKey)}&language=es-ES&query=${encodeURIComponent(q)}`);
-        return imgParseTmdb(json, use);
+        const key = encodeURIComponent(appData.settings.tmdbKey);
+        const json = await imgJson(`https://api.themoviedb.org/3/search/${kind}?api_key=${key}&language=es-ES&query=${encodeURIComponent(q)}`);
+        const first = imgParseTmdb(json, use);
+        if (use !== 'photo') return first;
+        // De una persona hay muchas fotos de perfil: se piden las de las dos primeras coincidencias
+        const people = (json.results || []).filter(r => r.profile_path).slice(0, 2);
+        const more = await Promise.all(people.map(r => imgJson(`https://api.themoviedb.org/3/person/${r.id}/images?api_key=${key}`).then(j => imgParseTmdbImages({ ...j, id: r.id }, r.name || q)).catch(() => [])));
+        return interleave([...more, first], 30);
+    },
+    async wikidata(q) {
+        // La foto principal que Wikidata tiene de cada persona con ese nombre (suele ser una de las más actuales y de buena calidad)
+        const api = 'https://www.wikidata.org/w/api.php';
+        const found = await imgJson(`${api}?action=wbsearchentities&search=${encodeURIComponent(q)}&language=en&uselang=es&type=item&limit=6&format=json&origin=*`);
+        const ids = (found.search || []).filter(r => !/pel[ií]cula|film|serie|series|televis|album|álbum|song|canci[oó]n|banda|band/i.test(r.description || '')).map(r => r.id).slice(0, 5);
+        if (!ids.length) return [];
+        return imgParseWikidataImages(await imgJson(`${api}?action=wbgetentities&ids=${ids.join('|')}&props=claims|labels&languages=en|es&format=json&origin=*`));
     },
     async wikipedia(q) {
         const one = lang => imgJson(`https://${lang}.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=6&prop=pageimages&piprop=original|thumbnail&pithumbsize=500&format=json&origin=*`).then(j => imgParseWikiPages(j, lang)).catch(() => []);
@@ -36,12 +50,12 @@ const SOURCE_FETCH = {
         return interleave([es, en], 12);
     },
     async commons(q, use, page = 0) {
-        const json = await imgJson(`https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q + ' filetype:bitmap')}&gsrnamespace=6&gsrlimit=20&gsroffset=${page * 20}&prop=imageinfo&iiprop=url|size|mime&iiurlwidth=500&format=json&origin=*`);
+        const json = await imgJson(`https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q + ' filetype:bitmap')}&gsrnamespace=6&gsrlimit=20&gsroffset=${page * 20}&prop=imageinfo&iiprop=url|size|mime|timestamp&iiurlwidth=500&format=json&origin=*`);
         return imgParseCommons(json);
     },
     async commonsnew(q, use, page = 0) {
         // Lo más recién subido a Commons primero (fotos actuales, no de archivo)
-        const json = await imgJson(`https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q + ' filetype:bitmap')}&gsrnamespace=6&gsrsort=create_timestamp_desc&gsrlimit=20&gsroffset=${page * 20}&prop=imageinfo&iiprop=url|size|mime&iiurlwidth=500&format=json&origin=*`);
+        const json = await imgJson(`https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q + ' filetype:bitmap')}&gsrnamespace=6&gsrsort=create_timestamp_desc&gsrlimit=20&gsroffset=${page * 20}&prop=imageinfo&iiprop=url|size|mime|timestamp&iiurlwidth=500&format=json&origin=*`);
         return imgParseCommons(json);
     },
     async openverse(q, use, page = 0) {
@@ -140,6 +154,7 @@ function currentImgResults() {
         const fits = r => (s.use === 'banner' ? r.o === 'horizontal' : s.use === 'moodboard' ? true : r.o !== 'horizontal');
         list = [...list.filter(fits), ...list.filter(r => !fits(r))];
     }
+    if (s.tab === 'all' && s.use === 'photo') list = sortPhotos(list);
     return filterOrientation(list, s.orient);
 }
 function renderImgSearchResults() {
@@ -157,7 +172,7 @@ function renderImgSearchResults() {
     const sel = new Set(s.selected.map(r => r.src));
     box.innerHTML = list.map((r, i) => `<figure class="img-result ${sel.has(r.src) ? 'is-selected' : ''}">
         <button type="button" class="img-result-pick" data-act="img-search-pick" data-id="${i}" aria-label="${esc(r.title || 'Imagen')}"><img src="${esc(r.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.closest('figure').hidden=true"></button>
-        <figcaption><span class="img-origin">${IMAGE_SOURCES[r.origin] ? IMAGE_SOURCES[r.origin].icon : '🌐'} ${esc(r.title || '')}</span>${r.w ? `<small>${r.w}×${r.h}</small>` : ''}
+        <figcaption><span class="img-origin">${IMAGE_SOURCES[r.origin] ? IMAGE_SOURCES[r.origin].icon : '🌐'} ${esc(r.title || '')}</span>${r.date ? `<small class="img-date" title="Subida el ${esc(String(r.date).slice(0, 10))}">🆕 ${esc(String(r.date).slice(0, 4))}</small>` : ''}${r.w ? `<small>${r.w}×${r.h}</small>` : ''}
         ${r.page ? `<a class="link-btn" href="${esc(r.page)}" target="_blank" rel="noopener noreferrer" title="Ver en su web">↗</a>` : ''}</figcaption>
         ${sel.has(r.src) ? '<span class="img-check">✓</span>' : ''}</figure>`).join('');
     const pagedTab = PAGED_SOURCES.includes(s.tab) && (s.results[s.tab] || []).length >= 10;

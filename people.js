@@ -306,14 +306,17 @@ async function findPersonPhoto(p) {
     const order = activeSources(appData.settings, 'photo');
     const pref = linkSetting('photoSource');
     const srcs = pref !== 'auto' && order.includes(pref) ? [pref, ...order.filter(k => k !== pref)] : order;
+    // Se juntan las fotos con su nombre de las primeras fuentes que respondan y se elige la mejor (vertical, grande y reciente)
+    const found = [];
+    let answered = 0;
     for (const k of srcs) {
         try {
             const list = await SOURCE_FETCH[k](p.name, 'photo', 0);
-            const hit = list.find(r => r.o !== 'horizontal' && personNames(p).some(n => titleMatchesName(r.title, n))) || list.find(r => personNames(p).some(n => titleMatchesName(r.title, n)));
-            if (hit) return hit.src;
+            found.push(...list.filter(r => personNames(p).some(n => titleMatchesName(r.title, n))));
+            if (list.length && ++answered >= 3) break;
         } catch (e) { /* se prueba la siguiente fuente */ }
     }
-    return '';
+    return found.length ? sortPhotos(found)[0].src : '';
 }
 /** Guarda la foto (descargada y recortada en cuadrado si la web lo permite) sin avisos ni deshacer. */
 async function storePersonPhotoQuiet(p, src) {

@@ -43,6 +43,8 @@ Consejo: en **Personalizar → Copias de seguridad** puedes exportar o importar 
 - **🎨 Moodboards** por obra, persona (Editorial, Casual, Eventos…) y pareja (Oficial, Behind the scenes, Fanart, Moments), con filtros por forma y enlace a su origen.
 - **Contenido de cada obra:** citas, moodboard, personajes, banda sonora, premios y curiosidades. Colecciones ordenables y compartibles (enlace que caduca o imagen).
 - **🎪 Programas de variedades:** el tipo «Variedad» tiene su **formato** (Reality, Talk show, Concurso, Comedia y panel, Musical, Viajes y comida, Documental) y el formulario cambia a «Presentadores, miembros e invitados». «Rellenar datos» lo reconoce solo en TVmaze (y en TMDB con tu clave) y suma **Wikidata**, que conoce programas asiáticos y locales. El botón **🎪 Variedades** abre un catálogo de unos 60 programas por país y formato para agregar de un toque (con sus datos buscados al instante); hay filtro por formato, búsquedas web propias (episodios, invitados, subtítulos…) y en la búsqueda `tipo:variedad` o `formato:reality`.
+- **🏆 Vistas de Personas:** además de tarjetas y álbum, hay **Top** (tarjetas numeradas con foto, bandera y nombre; Top 10/25/50 o todas, por obras o por nota), **Nombres reales** (cabecera de color con el nombre artístico y debajo el de nacimiento) y **Círculos**.
+- **📸 Fotos de personas más actuales:** el buscador de fotos junta varias fuentes (Wikidata con su foto oficial, TMDB con todas sus fotos de perfil, Commons recientes…) y pone primero las verticales, grandes y recientes, con el año de cada una. Botón **📸 Foto más actual** en la ficha de la persona.
 - **💕 Parejas BL automáticas:** al guardar una obra BL se crea sola su pareja con los dos primeros actores del reparto (y sus fichas si faltan), con aviso y deshacer. Para las obras BL que ya tienes, el botón **✨ Crear parejas de mis obras BL** en Parejas BL enseña una vista previa para elegir cuáles crear; se apaga en Personalizar → Personas.
 - **🕘 Buscador global:** al tocarlo sin escribir muestra tus búsquedas recientes y ideas para probar (`nota>=4`, `estado:viendo`…).
 - **✨ Extras:** cronología, diario, “¿cómo te sientes hoy?”, adivina por la portada, retos, limpieza y preguntas sobre tus datos.
@@ -92,7 +94,7 @@ Después, ábrela en el navegador y pulsa **Personalizar → 📲 Instalar Mi Mu
 | `history.js` | Papelera, deshacer, versiones, duplicar y títulos parecidos (sin DOM) |
 | `coherence.js` | Etiquetas, parejas, temporadas, notas y relecturas (sin DOM) |
 | `metadata.js`, `tagkit.js`, `translatekit.js`, `enrichkit.js`, `importers.js` | Búsqueda de datos en servicios públicos e importación de otras apps (sin DOM) |
-| `queuekit.js`, `autocouples.js`, `varietykit.js`, `variety.js`, `characters.js`, `analytics.js`, `notify.js`, `query.js`, `extras.js` | Estadísticas avanzadas, avisos, búsqueda avanzada y extras (sin DOM) |
+| `queuekit.js`, `personviews.js`, `autocouples.js`, `varietykit.js`, `variety.js`, `characters.js`, `analytics.js`, `notify.js`, `query.js`, `extras.js` | Estadísticas avanzadas, avisos, búsqueda avanzada y extras (sin DOM) |
 | `mediakit.js`, `peoplekit.js` | Recortes, enlaces, fuentes de imágenes y vínculos de personas (sin DOM) |
 | `media.js`, `imagefind.js`, `people.js`, `moodboard.js` | Banners y editor de recorte, buscador de imágenes, personas con chips y moodboards |
 | `i18n.js` | Idiomas de la interfaz |

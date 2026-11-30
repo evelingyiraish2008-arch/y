@@ -101,6 +101,7 @@ function bannerEntries(data) {
 const IMAGE_SOURCES = {
     anilist: { label: 'AniList', icon: '🎌', uses: ['banner', 'poster', 'photo', 'moodboard'] },
     tmdb: { label: 'TMDB', icon: '🎬', uses: ['banner', 'poster', 'photo', 'moodboard'], key: 'tmdbKey' },
+    wikidata: { label: 'Wikidata (foto oficial)', icon: '🆔', uses: ['photo'] },
     wikipedia: { label: 'Wikipedia', icon: '📖', uses: ['banner', 'poster', 'photo', 'moodboard'] },
     commons: { label: 'Wikimedia Commons', icon: '🖼️', uses: ['banner', 'poster', 'photo', 'moodboard'] },
     commonsnew: { label: 'Commons recientes', icon: '🆕', uses: ['banner', 'poster', 'photo', 'moodboard'] },
@@ -109,7 +110,7 @@ const IMAGE_SOURCES = {
     openlibrary: { label: 'Open Library', icon: '📚', uses: ['poster', 'moodboard'] },
     google: { label: 'Google (con tu clave)', icon: '🔎', uses: ['banner', 'poster', 'photo', 'moodboard'], key: 'googleKey' }
 };
-const DEFAULT_SOURCE_ORDER = ['anilist', 'tmdb', 'wikipedia', 'commons', 'commonsnew', 'openverse', 'jikan', 'openlibrary', 'google'];
+const DEFAULT_SOURCE_ORDER = ['anilist', 'tmdb', 'wikidata', 'wikipedia', 'commons', 'commonsnew', 'openverse', 'jikan', 'openlibrary', 'google'];
 /** Fuentes activas en el orden elegido (las que necesitan clave solo si la tienes). */
 function activeSources(settings = {}, use = 'banner') {
     const order = [...new Set([...(settings.imageSourceOrder || []), ...DEFAULT_SOURCE_ORDER])].filter(k => IMAGE_SOURCES[k]);
@@ -126,14 +127,14 @@ function interleave(lists, max = 60) {
     }
     return out;
 }
-const imgResult = (src, thumb, w, h, title, page, origin) => ({ src, thumb: thumb || src, w: w || 0, h: h || 0, o: orientationOf(w, h), title: title || '', page: page || '', origin });
+const imgResult = (src, thumb, w, h, title, page, origin, date = '') => ({ src, thumb: thumb || src, w: w || 0, h: h || 0, o: orientationOf(w, h), title: title || '', page: page || '', origin, ...(date ? { date } : {}) });
 
 function imgParseCommons(json) {
     const pages = Object.values((json && json.query && json.query.pages) || {}).sort((a, b) => (a.index || 0) - (b.index || 0));
     return pages.map(p => {
         const ii = (p.imageinfo || [])[0];
         if (!ii || !/^image\/(jpeg|png|webp|gif)/.test(ii.mime || 'image/jpeg')) return null;
-        return imgResult(ii.url, ii.thumburl, ii.width, ii.height, String(p.title || '').replace(/^File:|^Archivo:/, '').replace(/\.[a-z]+$/i, ''), ii.descriptionurl, 'commons');
+        return imgResult(ii.url, ii.thumburl, ii.width, ii.height, String(p.title || '').replace(/^File:|^Archivo:/, '').replace(/\.[a-z]+$/i, ''), ii.descriptionurl, 'commons', ii.timestamp);
     }).filter(Boolean);
 }
 function imgParseWikiPages(json, lang = 'es') {
@@ -166,6 +167,43 @@ function imgParseTmdb(json, use) {
         return out;
     });
 }
+/**
+ * Wikidata: la foto principal (P18) de cada persona que coincide. `json` es la respuesta de wbgetentities con claims y labels.
+ * La dirección Special:FilePath devuelve la imagen de Commons ya reducida.
+ */
+function imgParseWikidataImages(json) {
+    return Object.values((json && json.entities) || {}).map(e => {
+        const file = (((((e.claims || {}).P18 || [])[0] || {}).mainsnak || {}).datavalue || {}).value;
+        if (!file || !/\.(jpe?g|png|webp)$/i.test(file)) return null;
+        const name = ((e.labels || {}).en || (e.labels || {}).es || {}).value || '';
+        const path = 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(file);
+        return imgResult(path + '?width=900', path + '?width=300', 0, 0, name || file.replace(/\.[a-z]+$/i, ''), 'https://www.wikidata.org/wiki/' + e.id, 'wikidata');
+    }).filter(Boolean);
+}
+/** TMDB /person/{id}/images: todas sus fotos de perfil (las mejor votadas primero). */
+function imgParseTmdbImages(json, name = '') {
+    return [...((json && json.profiles) || [])]
+        .sort((a, b) => (b.vote_average || 0) - (a.vote_average || 0))
+        .slice(0, 12)
+        .map(p => imgResult(TMDB_IMG + 'h632' + p.file_path, TMDB_IMG + 'w185' + p.file_path, p.width || 421, p.height || 632, name, `https://www.themoviedb.org/person/${(json || {}).id || ''}`, 'tmdb'));
+}
+/**
+ * Puntos de una foto de persona: más alta si es vertical o cuadrada, grande, reciente y de una fuente fiable.
+ * Las muy pequeñas o apaisadas bajan. `now` se puede cambiar para probar.
+ */
+function photoScore(r, now = Date.now()) {
+    let s = 0;
+    if (r.o === 'vertical') s += 3; else if (r.o === 'square') s += 2.5; else if (r.o === 'horizontal') s -= 2;
+    const px = Math.min(r.w || 0, r.h || 0);
+    if (px) s += px >= 600 ? 3 : px >= 400 ? 2 : px >= 250 ? 1 : -3;
+    const t = Date.parse(r.date || '');
+    if (t) { const years = Math.max(0, (now - t) / 31557600000); s += years <= 1 ? 4 : years <= 3 ? 3 : years <= 6 ? 1.5 : years <= 10 ? 0 : -1; }
+    s += { tmdb: 2, wikidata: 2, anilist: 1, commonsnew: 1 }[r.origin] || 0;
+    return s;
+}
+/** Mejores fotos primero (a igual puntuación se respeta el orden en que llegaron). */
+const sortPhotos = (list, now = Date.now()) => list.map((r, i) => ({ r, i, s: photoScore(r, now) })).sort((a, b) => b.s - a.s || a.i - b.i).map(x => x.r);
+
 /**
  * Muchas webs no dejan que otra página lea sus imágenes (por eso no se podrían recortar). images.weserv.nl es un servicio
  * gratuito que las devuelve con permiso y reducidas. Solo se usa si la web no la deja leer directamente.
@@ -253,6 +291,6 @@ if (typeof module !== 'undefined' && module.exports) {
     module.exports = {
         centerCrop, imagePlan, rotatedSize, coverScale, clampPan, cropOutputSize, looksLikeImageUrl, imageUrlProblem, bannerMode, bannerEntries, CROP_KINDS, BANNER_RATIOS,
         WEB_ENGINES, webSearchLinks, webSuggestions, IMAGE_SOURCES, DEFAULT_SOURCE_ORDER, activeSources, orientationOf, filterOrientation, interleave,
-        imgParseCommons, imgParseWikiPages, imgParseAnilist, imgParseTmdb, imgParseJikan, imgParseOpenverse, corsProxyUrl, imgParseOpenLibrary, imgParseGoogle, suggestQueries, webSearchUrls
+        imgParseWikidataImages, imgParseTmdbImages, photoScore, sortPhotos, imgParseCommons, imgParseWikiPages, imgParseAnilist, imgParseTmdb, imgParseJikan, imgParseOpenverse, corsProxyUrl, imgParseOpenLibrary, imgParseGoogle, suggestQueries, webSearchUrls
     };
 }

@@ -1535,9 +1535,10 @@ function renderPersons() {
     $('person-list').hidden = personTab === 'general';
 
     const emptyPersons = `<div class="empty-state"><div class="big">👥</div><h4>No hay personas aquí</h4><p>Agrega actores, autores o directores para ver sus obras.</p><button class="btn btn-primary btn-sm" data-act="person-new">＋ Agregar persona</button></div>`;
-    const album = appData.settings.personView === 'album';
-    document.querySelectorAll('[data-act="person-view"]').forEach(b => b.classList.toggle('is-on', b.dataset.id === (album ? 'album' : 'cards')));
-    const people = list => (!list.length ? emptyPersons : album ? personAlbum(list) : list.map(personCard).join(''));
+    const view = appData.settings.personView || 'cards';
+    const album = view !== 'cards';
+    document.querySelectorAll('[data-act="person-view"]').forEach(b => b.classList.toggle('is-on', b.dataset.id === view));
+    const people = list => (!list.length ? emptyPersons : album ? personViewHtml(list, view, { tab: personTab, sort: sortBy }) : list.map(personCard).join(''));
     if (personTab === 'general') {
         $('allPersonsGrid').innerHTML = people(all);
         $('allPersonsGrid').classList.toggle('is-album', album);
@@ -1614,6 +1615,7 @@ function renderPersonDetail() {
           <div style="display:flex;gap:8px;justify-content:center;margin-bottom:20px;flex-wrap:wrap">
             <button class="btn btn-secondary btn-sm" data-act="person-edit" data-id="${p.id}">✏️ Editar</button>
             <button class="btn btn-secondary btn-sm" data-act="person-duplicate" data-id="${p.id}">⧉ Duplicar</button>
+            <button class="btn btn-secondary btn-sm" data-act="person-photo-fresh" data-id="${p.id}" title="Elegir entre varias fotos, las más recientes primero">📸 Foto más actual</button>
             <button class="btn btn-secondary btn-sm" data-act="web-person" data-id="${p.id}" title="Buscar en Google, Pinterest…">🌐 Buscar</button>
           </div>
           <div class="detail-section-title">📚 Obras asociadas (${totalLinked})</div>
