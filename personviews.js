@@ -13,7 +13,7 @@ const topN = () => { const n = Number(appData.settings.personTopN); return TOP_C
 const ROLE_TITLE = { general: 'personas', actor: 'actores', author: 'autores', director: 'directores', bl: 'actores BL', characters: 'personajes' };
 const SORT_NOTE = { works: 'las que tienen más obras', rating: 'mejor valoradas' };
 /** El Top va por obras (o por nota si así lo ordenas); en orden alfabético se usa el de obras. */
-function rankPeople(list, sort) {
+function rankPersonsForTop(list, sort) {
     const key = sort === 'rating' ? 'rating' : 'works';
     const val = p => (key === 'rating' ? Number(p.rating) || 0 : personWorkCount(p));
     return list.slice().sort((a, b) => val(b) - val(a) || (Number(b.rating) || 0) - (Number(a.rating) || 0) || String(a.name).localeCompare(String(b.name), 'es'));
@@ -49,7 +49,7 @@ function personViewHtml(list, view, ctx = {}) {
     if (view === 'circles') return `<div class="person-circles">${list.map(circleItem).join('')}</div>`;
     if (view === 'top' || view === 'names') {
         const n = topN();
-        const ranked = rankPeople(list, ctx.sort);
+        const ranked = rankPersonsForTop(list, ctx.sort);
         const shown = n ? ranked.slice(0, n) : ranked;
         return topHeaderHtml(shown.length, list.length, { ...ctx, sort: ctx.sort === 'rating' ? 'rating' : 'works' }) + (view === 'top'
             ? `<div class="person-top">${shown.map(topCard).join('')}</div>`
