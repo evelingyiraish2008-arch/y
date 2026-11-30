@@ -2139,3 +2139,9 @@ a.btn { text-decoration: none; }
 .variety-row.is-owned { opacity: .7; }
 .search-home { padding: 10px 12px; }
 .search-home .detail-section-title { display: flex; justify-content: space-between; align-items: center; margin: 4px 0 6px; }
+
+/* ---------- Parejas BL automáticas ---------- */
+.auto-couples { display: flex; flex-direction: column; gap: 6px; }
+.auto-couple-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--border, rgba(127,127,127,.25)); border-radius: var(--radius-md, 12px); cursor: pointer; }
+.auto-couple-row .info { display: flex; flex-direction: column; min-width: 0; }
+.auto-couple-row small { color: var(--text-muted, #888); overflow: hidden; text-overflow: ellipsis; }

@@ -1104,7 +1104,7 @@ function saveWork() {
     if (total && data.progress > total) data.progress = total;
     if (data.endDate && data.startDate && data.endDate < data.startDate) { showToast('⚠️ La fecha de fin es anterior a la de inicio', 'error'); return; }
     const editing = editingWorkId;
-    let createdPeople = [];
+    let createdPeople = [], madeCouples = [], savedWork = null;
     const newPeople = createFormPeople({ dry: true }).length;
     // Fechas automáticas: al empezar o terminar se apunta el día de hoy si no hay otra fecha
     if ((data.status === 'leyendo' || data.status === 'viendo' || data.status === 'terminado') && !data.startDate) data.startDate = todayISO();
@@ -1132,6 +1132,7 @@ function saveWork() {
             if (w.rereading && w.status === 'terminado' && before.status !== 'terminado') finishWork(w);
             appData.notes.forEach(n => { if (n.workId === w.id) n.workTitle = w.title; });
             addMetaCharacters(w);
+            savedWork = w;
         } else {
             const w = { id: generateId(), type: formType, ...data, createdAt: Date.now(), updatedAt: Date.now() };
             if (!hasSeasons(w)) delete w.seasonsList;
@@ -1139,13 +1140,16 @@ function saveWork() {
             if ((Number(w.progress) || 0) > 0) bumpActivity(w);
             addMetaCharacters(w);
             appData.works.push(w);
+            savedWork = w;
         }
+        madeCouples = autoCouplesForWork(savedWork);
         (data.personIds || []).forEach(id => { const p = getPersonById(id); if (p) { delete p.linkPending; personsCreatedInForm.delete(id); } });
     }, (editing ? '✅ Obra actualizada' : '✅ Obra agregada') + (newPeople ? ` · 👥 ${newPeople} ${newPeople === 1 ? 'persona nueva' : 'personas nuevas'} en Personas` : ''), { label: editing ? `Editar “${data.title}”` : `Agregar “${data.title}”` });
     if (ok) {
         if (!editing) clearDraft();
         closeModal('workModal', { force: true });
         if (createdPeople.length && linkSetting('photoOnSave')) queuePhotos(createdPeople);
+        if (madeCouples.length) showToast(coupleToast(madeCouples), 'info', 6000);
     }
 }
 function deleteWork(id) {
@@ -1707,6 +1711,7 @@ function coupleStatusChip(st) {
     return st ? `<span class="chip couple-st st-${st.key}" title="${esc(st.hint)}${st.auto ? '' : ' (elegido por ti)'}">${st.icon} ${esc(st.label)}</span>` : '';
 }
 function renderCouples() {
+    updateAutoCouplesBtn();
     const q = val('couplesSearch');
     const statusOf = c => coupleStatus(c, appData.works, appData.persons);
     let list = appData.couples.filter(c => coupleMatches(c, q, appData.persons));
@@ -2704,6 +2709,7 @@ if (isWebOrigin && 'serviceWorker' in navigator) {
     maybeAutoEnrich();
     maybeRefreshAirStatus();
     maybeCheckAvailability();
+    setTimeout(offerAutoCouples, 2500);
     checkNotifications().catch(() => {});
     if ((appData.settings.notify || {}).enabled) registerBackgroundCheck();
     if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.type === 'open-work' && getWorkById(e.data.id)) openDetail(e.data.id); });

@@ -500,6 +500,7 @@ function renderLinkPanel() {
     const toggle = (key, label, on) => `<div class="setting-row"><span>${label}</span><button class="toggle-switch" data-act="link-toggle" data-id="${key}" role="switch" aria-checked="${on}" aria-label="${esc(label)}"></button></div>`;
     const sources = activeSources(s, 'photo');
     box.innerHTML = `
+        ${toggle('autoCouples', '💕 Crear solas las parejas BL al guardar una obra BL (con sus dos primeros actores)', autoCouplesOn())}
         ${toggle('linkSuggest', '🔎 Sugerir personas mientras escribes', linkSetting('suggest'))}
         ${toggle('linkCreateOnSave', '👥 Al guardar una obra, crear en Personas las fichas de los nombres nuevos', linkSetting('createOnSave'))}
         ${toggle('photoOnSave', '📸 Buscar sus fotos solas en segundo plano', linkSetting('photoOnSave'))}
@@ -516,7 +517,7 @@ function renderLinkPanel() {
         <p class="hint">Huérfanas: las que se crearon desde una obra y ya no aparecen en ninguna. Las que añades a mano nunca se tocan.</p>`;
 }
 FEATURE_ACTIONS['link-toggle'] = key => {
-    const defaultsOn = ['linkSuggest', 'photoAsk', 'linkCreateOnSave', 'photoOnSave'];
+    const defaultsOn = ['autoCouples', 'linkSuggest', 'photoAsk', 'linkCreateOnSave', 'photoOnSave'];
     const s = appData.settings;
     s[key] = defaultsOn.includes(key) ? s[key] === false : !s[key];
     saveData();

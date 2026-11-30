@@ -374,7 +374,7 @@ FEATURE_ACTIONS['bulk-all'] = () => { visibleWorkIds().forEach(id => selection.a
 FEATURE_ACTIONS['bulk-none'] = () => { selection.clear(); RENDERERS[currentPage](); renderBulkBar(); };
 FEATURE_ACTIONS['bulk-bl'] = () => {
     const allBl = selectedWorks().every(w => w.bl);
-    bulkMutate(w => { w.bl = !allBl; }, n => `${allBl ? '🤍 Quitado BL a' : '💖 Marcadas como BL'} ${n} ${n === 1 ? 'obra' : 'obras'}`, 'Cambiar BL en varias');
+    bulkMutate(w => { w.bl = !allBl; if (w.bl && autoCouplesOn()) createAutoCouples(pendingCouplePlans([w])); }, n => `${allBl ? '🤍 Quitado BL a' : '💖 Marcadas como BL'} ${n} ${n === 1 ? 'obra' : 'obras'}`, 'Cambiar BL en varias');
 };
 FEATURE_ACTIONS['bulk-fav'] = () => {
     const allFav = selectedWorks().every(w => w.favorite);

@@ -64,3 +64,25 @@ describe('parejas: estado, línea de tiempo y nombres', () => {
         assert.equal(k.coupleMatches(c, 'ไม่มี', persons()), false); // otro texto en tailandés no encaja
     });
 });
+
+describe('parejas automáticas: protagonistas de las obras BL', () => {
+    const bl = (id, actors, extra = {}) => ({ id, title: 'Obra ' + id, type: 'series', bl: true, actors, ...extra });
+    it('toma los dos primeros actores de una obra BL y no inventa nada si no hay dos', () => {
+        assert.deepEqual(k.leadPair(bl(1, 'Pooh Krittin, Pavel Naiyana, Otro')), ['Pooh Krittin', 'Pavel Naiyana']);
+        assert.deepEqual(k.leadPair(bl(1, 'pooh krittin, Pooh Krittin, Perth')), ['pooh krittin', 'Perth']);
+        assert.equal(k.leadPair(bl(1, 'Solo Uno')), null);
+        assert.equal(k.leadPair(bl(1, 'A, B', { bl: false })), null);
+        assert.equal(k.leadPair(bl(1, 'A, B', { type: 'anime' })), null);
+        assert.equal(k.leadPair(bl(1, 'A, B', { seriesType: 'Variedad' })), null);
+    });
+    it('junta las obras del mismo dúo y se salta las parejas que ya existen', () => {
+        const ws = [bl(1, 'Pooh Krittin, Pavel Naiyana'), bl(2, 'Pavel Naiyana, Pooh Krittin'), bl(3, 'Perth Tanapon, Santa Pongsakorn'), bl(4, 'Nuevo Uno, Nuevo Dos'), bl(5, 'Nuevo Dos, Nuevo Uno')];
+        const plan = k.planAutoCouples(ws, persons(), [{ id: 'x', personA: 'b', personB: 'a' }]);
+        assert.equal(plan.length, 2);
+        assert.deepEqual(plan.map(p => p.workIds), [[3], [4, 5]]);
+        assert.deepEqual([plan[0].personA, plan[0].personB, plan[1].personA], ['c', 'd', '']);
+        // una pareja escrita a mano ("First & Khaotung") tampoco se repite
+        const manual = k.planAutoCouples([bl(9, 'First Kanaphan, Khaotung Thanawat')], [], [{ id: 'm', name: 'First & Khaotung' }]);
+        assert.equal(manual.length, 0);
+    });
+});
