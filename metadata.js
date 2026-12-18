@@ -97,6 +97,11 @@ function parseGoogleBooks(json) {
         };
     });
 }
+/** Los programas de variedades de TVmaze (type: Variety, Reality, Talk Show, Game Show…) se guardan como "Variedad" con su formato. */
+function tvmazeKind(s) {
+    const kind = typeof varietyKindFromTvmaze === 'function' ? varietyKindFromTvmaze(s.type, s.genres) : '';
+    return kind && kind !== 'Documental' ? { seriesType: 'Variedad', varietyKind: kind } : { seriesType: 'Serie' };
+}
 function parseTvmaze(json) {
     return (json || []).map(({ show: s }) => s && ({
         source: 'tvmaze', sourceLabel: 'TVmaze', externalId: s.id, tvmazeId: s.id, title: s.name, year: yearOf(s.premiered),
@@ -105,7 +110,7 @@ function parseTvmaze(json) {
         platform: (s.webChannel && s.webChannel.name) || (s.network && s.network.name) || '',
         country: COUNTRY_ES[((s.network || s.webChannel || {}).country || {}).name] || ((s.network || s.webChannel || {}).country || {}).name || '',
         cover: httpsUrl((s.image || {}).medium), coverLarge: httpsUrl((s.image || {}).original || (s.image || {}).medium),
-        seriesType: 'Serie',
+        ...tvmazeKind(s),
         ...genreFields(s.genres)
     })).filter(Boolean);
 }
@@ -210,7 +215,8 @@ function parseTmdb(json) {
         title: r.name || r.title, year: yearOf(r.first_air_date || r.release_date),
         synopsis: stripHtml(r.overview).slice(0, 1500),
         country: (r.origin_country || []).map(c => COUNTRY_ES[c] || c)[0] || '',
-        seriesType: r.media_type === 'movie' ? 'Película' : 'Serie',
+        ...(r.media_type !== 'movie' && typeof varietyKindFromTmdbGenres === 'function' && varietyKindFromTmdbGenres(r.genre_ids)
+            ? { seriesType: 'Variedad', varietyKind: varietyKindFromTmdbGenres(r.genre_ids) } : { seriesType: r.media_type === 'movie' ? 'Película' : 'Serie' }),
         firstAired: isoDate(r.first_air_date || r.release_date),
         altTitle: (r.original_name || r.original_title) && (r.original_name || r.original_title) !== (r.name || r.title) ? (r.original_name || r.original_title) : '',
         language: languageEs(r.original_language), score: scoreOf(r.vote_average),
@@ -336,6 +342,8 @@ function metadataSources(type, { tmdbKey = '', seriesType = 'Serie', fetchFn = f
     if (tmdbKey) out.push({ id: 'tmdb', label: 'TMDB', run: tmdb });
     if (seriesType === 'Película') { if (!tmdbKey) out.push({ id: 'itunes', label: 'iTunes', run: q => getJson(`https://itunes.apple.com/search?media=movie&limit=8&country=es&term=${enc(q)}`, opts).then(parseItunes) }); }
     else out.push({ id: 'tvmaze', label: 'TVmaze', run: q => getJson(`https://api.tvmaze.com/search/shows?q=${enc(q)}`, opts).then(parseTvmaze) });
+    // Variedades: Wikidata también conoce programas asiáticos y locales que TVmaze no tiene
+    if (seriesType === 'Variedad') out.push({ id: 'wikidata', label: 'Wikidata', run: q => getJson(`https://www.wikidata.org/w/api.php?action=wbsearchentities&search=${enc(q)}&language=en&uselang=es&type=item&limit=15&format=json&origin=*`, opts).then(parseWikidataVariety) });
     return out;
 }
 /** Busca en todas las fuentes del tipo a la vez. Devuelve { results, errors }. */
@@ -352,7 +360,7 @@ async function searchMetadata(type, query, opts = {}) {
     return { results: mixed, errors };
 }
 // ---------- Wikidata: dirección y reparto cuando la fuente no los trae (gratis, sin clave) ----------
-const WIKIDATA_WORK = /serie|televis|pel[ií]cula|film|anime|drama|miniserie|novela|manga|manhwa|ova|ona/i;
+const WIKIDATA_WORK = /programa|reality|talk|variedad|concurso|show|variety|serie|televis|pel[ií]cula|film|anime|drama|miniserie|novela|manga|manhwa|ova|ona/i;
 /** wbsearchentities → id de la obra que corresponde (por tipo de cosa, título y año) o ''. */
 function pickWikidataItem(json, title, year) {
     const norm2 = x => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
@@ -438,7 +446,7 @@ async function fetchSourceDetails(meta, { fetchFn = fetch, tmdbKey = '' } = {}) 
 
 /** Campos que se rellenarían: solo los que están vacíos en el formulario (lo que escribiste no se toca). */
 const META_FIELDS = ['anilistId', 'tvmazeId', 'title', 'author', 'studio', 'platform', 'country', 'genre', 'year', 'actors', 'directors', 'pages', 'totalEpisodes', 'totalChapters', 'seasons', 'tags', 'synopsis', 'seriesType',
-    'altTitle', 'airStatus', 'runtime', 'language', 'basedOn', 'score', 'officialUrl', 'publisher', 'firstAired', 'lastAired', 'specialsTotal'];
+    'varietyKind', 'altTitle', 'airStatus', 'runtime', 'language', 'basedOn', 'score', 'officialUrl', 'publisher', 'firstAired', 'lastAired', 'specialsTotal'];
 function mergeMetadata(current, meta, { overwrite = false } = {}) {
     const patch = {};
     const empty = v => v === undefined || v === null || v === '' || v === 0 || (typeof v === 'number' && isNaN(v));
@@ -515,6 +523,6 @@ if (typeof module !== 'undefined' && module.exports) {
     module.exports = {
         parseAniListAiring, parseTvmazeNext, fetchNextEpisodes, parseAniListStatus, fetchAirStatuses,
         translateGenre, stripHtml, parseOpenLibrary, parseOpenLibraryWork, parseGoogleBooks, parseTvmaze, parseTvmazeDetails, parseTmdb,
-        parseItunes, parseAniList, parseJikan, parseTmdbCredits, parseTmdbSeasons, seasonsFromSource, parseJikanCharacters, parseJikanStaff, parseTmdbInfo, isoDate, airStatusEs, languageEs, basedOnEs, minutesFrom, scoreOf, pickWikidataItem, wikidataClaimIds, wikidataLabels, fetchWikidataCredits, parseTmdbKeywords, joinTags, metadataSources, searchMetadata, fetchMetadataDetails, mergeMetadata, ANILIST_QUERY, COUNTRY_ES
+        parseItunes, parseAniList, parseJikan, parseTmdbCredits, parseTmdbSeasons, seasonsFromSource, parseJikanCharacters, parseJikanStaff, parseTmdbInfo, isoDate, airStatusEs, languageEs, basedOnEs, minutesFrom, scoreOf, pickWikidataItem, wikidataClaimIds, wikidataLabels, fetchWikidataCredits, parseTmdbKeywords, tvmazeKind, joinTags, metadataSources, searchMetadata, fetchMetadataDetails, mergeMetadata, ANILIST_QUERY, COUNTRY_ES
     };
 }

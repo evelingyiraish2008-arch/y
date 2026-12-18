@@ -76,6 +76,37 @@ function coupleMatches(c, query, persons) {
     return keys.some(k => shipKey(k).includes(q));
 }
 
+// ---------- Crear parejas solas ----------
+/** Los dos primeros actores de una obra BL (en un reparto, los protagonistas suelen ir primero). null si no hay dos. */
+function leadPair(w) {
+    if (!w || w.trashedAt || !w.bl || w.type !== 'series' || w.seriesType === 'Variedad') return null;
+    const seen = new Set(), names = [];
+    splitList(w.actors).forEach(n => { const k = nameKey(n); if (k && !seen.has(k)) { seen.add(k); names.push(n); } });
+    return names.length >= 2 ? [names[0], names[1]] : null;
+}
+/**
+ * Parejas que faltan por crear a partir de obras BL: [{ names: [A, B], personA, personB, workIds, titles }].
+ * No propone una pareja que ya existe (vinculada por sus fichas o escrita a mano como "Nombre & Nombre"), y junta en una sola
+ * las obras donde sale el mismo dúo.
+ */
+function planAutoCouples(works, persons, couples) {
+    const plans = new Map();
+    works.forEach(w => {
+        const pair = leadPair(w);
+        if (!pair) return;
+        const [a, b] = pair.map(n => persons.find(p => personHasName(p, n)) || null);
+        if (a && b && couples.some(c => [c.personA, c.personB].includes(a.id) && [c.personA, c.personB].includes(b.id))) return;
+        const first = pair.map(n => stageFirst({ name: n }));
+        if (couples.some(c => !(c.personA && c.personB) && first.every(f => shipKey(c.name || '').includes(shipKey(f))))) return;
+        const key = [a ? a.id : 'n:' + nameKey(pair[0]), b ? b.id : 'n:' + nameKey(pair[1])].sort().join('|');
+        if (!plans.has(key)) plans.set(key, { names: pair, personA: a ? a.id : '', personB: b ? b.id : '', workIds: [], titles: [] });
+        const pl = plans.get(key);
+        pl.workIds.push(w.id);
+        pl.titles.push(w.title);
+    });
+    return [...plans.values()];
+}
+
 if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { COUPLE_STATUS, COUPLE_STALE_YEARS, workYear, coupleTimeline, coupleStatus, shipKey, suggestShip, coupleTitle, coupleNames, coupleMatches };
+    module.exports = { COUPLE_STATUS, COUPLE_STALE_YEARS, workYear, coupleTimeline, coupleStatus, shipKey, suggestShip, coupleTitle, coupleNames, coupleMatches, leadPair, planAutoCouples };
 }

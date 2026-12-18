@@ -74,6 +74,8 @@ async function applyMeta(i) {
     const current = collectWorkForm();
     const patch = mergeMetadata(current, meta, { overwrite });
     delete patch.title; // el título lo dejas como lo escribiste
+    // Un programa de variedades se guarda como tal aunque el formulario traiga "Serie" por defecto
+    if (meta.seriesType === 'Variedad' && (!current.seriesType || current.seriesType === 'Serie')) patch.seriesType = 'Variedad';
     // Sinopsis en español: si la fuente la trae en otro idioma se traduce (si falla, se deja la original)
     const wantTranslate = $('metaTranslate') ? $('metaTranslate').checked : appData.settings.autoTranslate !== false;
     if ($('metaTranslate') && wantTranslate !== (appData.settings.autoTranslate !== false)) { appData.settings.autoTranslate = wantTranslate; saveData(); }
@@ -372,7 +374,7 @@ FEATURE_ACTIONS['bulk-all'] = () => { visibleWorkIds().forEach(id => selection.a
 FEATURE_ACTIONS['bulk-none'] = () => { selection.clear(); RENDERERS[currentPage](); renderBulkBar(); };
 FEATURE_ACTIONS['bulk-bl'] = () => {
     const allBl = selectedWorks().every(w => w.bl);
-    bulkMutate(w => { w.bl = !allBl; }, n => `${allBl ? '🤍 Quitado BL a' : '💖 Marcadas como BL'} ${n} ${n === 1 ? 'obra' : 'obras'}`, 'Cambiar BL en varias');
+    bulkMutate(w => { w.bl = !allBl; if (w.bl && autoCouplesOn()) createAutoCouples(pendingCouplePlans([w])); }, n => `${allBl ? '🤍 Quitado BL a' : '💖 Marcadas como BL'} ${n} ${n === 1 ? 'obra' : 'obras'}`, 'Cambiar BL en varias');
 };
 FEATURE_ACTIONS['bulk-fav'] = () => {
     const allFav = selectedWorks().every(w => w.favorite);

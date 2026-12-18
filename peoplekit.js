@@ -204,8 +204,30 @@ function couplesForCharacters(a, b, couples) {
     return (couples || []).filter(c => (c.personA === a.personId && c.personB === b.personId) || (c.personA === b.personId && c.personB === a.personId));
 }
 
+
+// ---------- Banderas ----------
+const COUNTRY_ISO = {
+    'corea del sur': 'KR', 'corea': 'KR', coreano: 'KR', coreana: 'KR', 'south korea': 'KR', korea: 'KR', surcoreano: 'KR', surcoreana: 'KR',
+    japon: 'JP', japones: 'JP', japonesa: 'JP', japan: 'JP', china: 'CN', chino: 'CN', china_: 'CN', taiwan: 'TW', taiwanes: 'TW', 'hong kong': 'HK',
+    tailandia: 'TH', tailandes: 'TH', tailandesa: 'TH', thailand: 'TH', 'estados unidos': 'US', eeuu: 'US', 'ee uu': 'US', usa: 'US', estadounidense: 'US', 'united states': 'US',
+    'reino unido': 'GB', uk: 'GB', britanico: 'GB', britanica: 'GB', ingles: 'GB', inglesa: 'GB', inglaterra: 'GB', 'united kingdom': 'GB',
+    espana: 'ES', espanol: 'ES', espanola: 'ES', mexico: 'MX', mexicano: 'MX', mexicana: 'MX', filipinas: 'PH', filipino: 'PH', filipina: 'PH',
+    argentina: 'AR', argentino: 'AR', francia: 'FR', frances: 'FR', francesa: 'FR', alemania: 'DE', aleman: 'DE', alemana: 'DE', italia: 'IT', italiano: 'IT', italiana: 'IT',
+    india: 'IN', indio: 'IN', vietnam: 'VN', vietnamita: 'VN', indonesia: 'ID', indonesio: 'ID', singapur: 'SG', malasia: 'MY', canada: 'CA', canadiense: 'CA',
+    australia: 'AU', australiano: 'AU', brasil: 'BR', brasileno: 'BR', brasilena: 'BR', colombia: 'CO', colombiano: 'CO', colombiana: 'CO', chile: 'CL', chileno: 'CL', peru: 'PE', peruano: 'PE',
+    rusia: 'RU', ruso: 'RU', suecia: 'SE', sueco: 'SE', dinamarca: 'DK', polonia: 'PL', turquia: 'TR', turco: 'TR', irlanda: 'IE', irlandes: 'IE', suiza: 'CH', 'nueva zelanda': 'NZ', cuba: 'CU', venezuela: 'VE', venezolano: 'VE', uruguay: 'UY', ecuador: 'EC', 'puerto rico': 'PR'
+};
+/** Bandera (emoji) de un país o gentilicio escrito en español ("Corea del Sur", "coreano") o '' si no se reconoce. */
+function flagEmoji(country) {
+    const k = norm(country).replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
+    const iso = COUNTRY_ISO[k] || COUNTRY_ISO[k.split(' ')[0]] || '';
+    return iso ? String.fromCodePoint(...[...iso].map(c => 0x1F1E6 + c.charCodeAt(0) - 65)) : '';
+}
+/** Nombre bajo el nombre artístico: el de nacimiento y, si no, el nativo. */
+const realNameOf = p => String(p.birthName || p.nativeName || '').trim();
+
 if (typeof module !== 'undefined' && module.exports) {
-    module.exports = {
+    module.exports = { flagEmoji, realNameOf,
         PERSON_FIELDS, PERSON_ROLES, personNames, nameKey, personHasName, personRoles, namesSimilar, matchPersons, similarPersons, splitNames,
         personOtherNames, workHasPerson, worksOfPerson, linkPersonIds, castOf, renamePersonInWorks, removePersonFromWorks, orphanPersons, allCharacters, initials,
         titleMatchesName, missingPersons, newCharacters, characterPairs, setCharacterPair, couplesForCharacters

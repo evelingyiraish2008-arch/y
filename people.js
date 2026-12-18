@@ -306,14 +306,17 @@ async function findPersonPhoto(p) {
     const order = activeSources(appData.settings, 'photo');
     const pref = linkSetting('photoSource');
     const srcs = pref !== 'auto' && order.includes(pref) ? [pref, ...order.filter(k => k !== pref)] : order;
+    // Se juntan las fotos con su nombre de las primeras fuentes que respondan y se elige la mejor (vertical, grande y reciente)
+    const found = [];
+    let answered = 0;
     for (const k of srcs) {
         try {
             const list = await SOURCE_FETCH[k](p.name, 'photo', 0);
-            const hit = list.find(r => r.o !== 'horizontal' && personNames(p).some(n => titleMatchesName(r.title, n))) || list.find(r => personNames(p).some(n => titleMatchesName(r.title, n)));
-            if (hit) return hit.src;
+            found.push(...list.filter(r => personNames(p).some(n => titleMatchesName(r.title, n))));
+            if (list.length && ++answered >= 3) break;
         } catch (e) { /* se prueba la siguiente fuente */ }
     }
-    return '';
+    return found.length ? sortPhotos(found)[0].src : '';
 }
 /** Guarda la foto (descargada y recortada en cuadrado si la web lo permite) sin avisos ni deshacer. */
 async function storePersonPhotoQuiet(p, src) {
@@ -500,6 +503,7 @@ function renderLinkPanel() {
     const toggle = (key, label, on) => `<div class="setting-row"><span>${label}</span><button class="toggle-switch" data-act="link-toggle" data-id="${key}" role="switch" aria-checked="${on}" aria-label="${esc(label)}"></button></div>`;
     const sources = activeSources(s, 'photo');
     box.innerHTML = `
+        ${toggle('autoCouples', '💕 Crear solas las parejas BL al guardar una obra BL (con sus dos primeros actores)', autoCouplesOn())}
         ${toggle('linkSuggest', '🔎 Sugerir personas mientras escribes', linkSetting('suggest'))}
         ${toggle('linkCreateOnSave', '👥 Al guardar una obra, crear en Personas las fichas de los nombres nuevos', linkSetting('createOnSave'))}
         ${toggle('photoOnSave', '📸 Buscar sus fotos solas en segundo plano', linkSetting('photoOnSave'))}
@@ -516,7 +520,7 @@ function renderLinkPanel() {
         <p class="hint">Huérfanas: las que se crearon desde una obra y ya no aparecen en ninguna. Las que añades a mano nunca se tocan.</p>`;
 }
 FEATURE_ACTIONS['link-toggle'] = key => {
-    const defaultsOn = ['linkSuggest', 'photoAsk', 'linkCreateOnSave', 'photoOnSave'];
+    const defaultsOn = ['autoCouples', 'linkSuggest', 'photoAsk', 'linkCreateOnSave', 'photoOnSave'];
     const s = appData.settings;
     s[key] = defaultsOn.includes(key) ? s[key] === false : !s[key];
     saveData();

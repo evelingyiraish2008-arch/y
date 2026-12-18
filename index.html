@@ -179,6 +179,7 @@
                         <button class="btn btn-secondary" data-act="select-mode" title="Elegir varias obras">☑️ Seleccionar</button>
                         <div class="search-box"><span aria-hidden="true">🔍</span><input type="search" id="seriesSearch" placeholder="Título, actor o etiqueta…" data-render="series"></div>
                         <button class="btn btn-secondary is-on" data-toggle-filters="seriesFilterBar">🎛 Filtros</button>
+                        <button class="btn btn-secondary" data-act="variety-explore" title="Reality, talk shows, concursos…">🎪 Variedades</button>
                         <button class="btn btn-primary" data-add="series">＋ Agregar</button>
                     </div>
                 </div>
@@ -195,6 +196,7 @@
                     <span class="filter-sep"></span>
                     <select class="filter-select" id="seriesSort" data-render="series"><option value="rating">Ordenar: mi calificación</option><option value="recent">Más recientes</option><option value="year">Año</option><option value="title">Título A-Z</option><option value="progress">Progreso</option></select>
                     <select class="filter-select" id="seriesTypeFilter" data-render="series"><option value="all">Tipo: todos</option><option value="Serie">Serie</option><option value="Película">Película</option><option value="Variedad">Variedad</option></select>
+                    <select class="filter-select" id="seriesKindFilter" data-render="series" aria-label="Formato de variedades"><option value="all">Formato: todos</option><option>Reality</option><option>Talk show</option><option>Concurso</option><option>Comedia y panel</option><option>Musical</option><option>Viajes y comida</option><option>Documental</option><option>Variedades</option></select>
                     <select class="filter-select" id="seriesYearFilter" data-render="series"><option value="all">Año: todos</option></select>
                     <select class="filter-select" id="seriesSpicyFilter" data-render="series"><option value="all">🌶️ Spicy: todos</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
                     <select class="filter-select" id="seriesSadnessFilter" data-render="series"><option value="all">💧 Tristeza: todos</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
@@ -306,7 +308,7 @@
                     <div><h1 class="page-title">👥 Personas</h1><p class="page-subtitle">Actores, autores, directores y más.</p></div>
                     <div class="header-actions">
                         <div class="search-box"><span aria-hidden="true">🔍</span><input type="search" id="personSearch" placeholder="Buscar por nombre…" data-render="persons"></div>
-                        <span class="view-switch" role="group" aria-label="Vista"><button class="btn btn-secondary btn-sm is-on" data-act="person-view" data-id="cards" title="Tarjetas">🎴</button><button class="btn btn-secondary btn-sm" data-act="person-view" data-id="album" title="Álbum de fotos">🖼️</button></span>
+                        <span class="view-switch" role="group" aria-label="Vista"><button class="btn btn-secondary btn-sm is-on" data-act="person-view" data-id="cards" title="Tarjetas">🎴</button><button class="btn btn-secondary btn-sm" data-act="person-view" data-id="album" title="Álbum de fotos">🖼️</button><button class="btn btn-secondary btn-sm" data-act="person-view" data-id="top" title="Top numerado con banderas">🏆</button><button class="btn btn-secondary btn-sm" data-act="person-view" data-id="names" title="Nombres reales">🪪</button><button class="btn btn-secondary btn-sm" data-act="person-view" data-id="circles" title="Círculos">⭕</button></span>
                         <select class="filter-select" id="personSortSelect" data-render="persons" style="height:40px">
                             <option value="name">Ordenar: nombre</option>
                             <option value="works">Más obras</option>
@@ -353,6 +355,7 @@
                     <div><h1 class="page-title">💕 Parejas BL</h1><p class="page-subtitle">Todas las parejas BL que forman parte de tu colección.</p></div>
                     <div class="header-actions">
                         <div class="search-box"><span aria-hidden="true">🔍</span><input type="search" id="couplesSearch" placeholder="Buscar pareja, ship o actor…" data-render="couples"></div>
+                        <button class="btn btn-secondary" id="autoCouplesBtn" data-act="auto-couples" hidden>✨ Crear parejas de mis obras BL</button>
                         <button class="btn btn-primary" id="addCoupleBtn">＋ Añadir pareja</button>
                     </div>
                 </div>
@@ -773,14 +776,15 @@
                             <div data-img-mount="f_banner" data-kind="banner" data-field="banner" data-query-from="f_title" data-ctx="works"></div></div>
                         <label class="field"><span>Estado</span><select id="f_status" data-field="status"></select></label>
                         <label class="field" data-types="series"><span>Tipo</span><select data-field="seriesType" data-default="Serie"><option value="Serie">Serie</option><option value="Película">Película</option><option value="Variedad">Variedad</option></select></label>
+                        <label class="field" data-variety hidden><span>Formato</span><select data-field="varietyKind"><option value="">Sin indicar</option><option>Reality</option><option>Talk show</option><option>Concurso</option><option>Comedia y panel</option><option>Musical</option><option>Viajes y comida</option><option>Documental</option><option>Variedades</option></select></label>
                         <div class="field" data-types="book manhwa"><span>Autor</span><div data-chip-mount="author" data-placeholder="Escribe el nombre del autor…"></div></div>
                         <label class="field" data-types="anime"><span>Estudio</span><input type="text" data-field="studio" placeholder="MAPPA, Kyoto…" list="dlStudios"></label>
                         <label class="field" data-types="series manhwa"><span>Plataforma</span><input type="text" data-field="platform" placeholder="Netflix, Viki, Webtoon…" list="dlPlatforms"></label>
                         <label class="field" data-types="book series anime manhwa"><span>País</span><input type="text" data-field="country" placeholder="Corea del Sur, Japón…" list="dlCountries"></label>
                         <label class="field" data-types="book manhwa"><span>Género</span><input type="text" data-field="genre" placeholder="Fantasía, Romance…" list="dlGenres"></label>
                         <label class="field"><span>Año</span><input type="number" data-field="year" data-num placeholder="2026" min="1800" max="2100"></label>
-                        <div class="field span-2" data-types="series"><span>Actores</span><div data-chip-mount="actors" data-placeholder="Escribe un nombre (o pega varios separados por comas)…"></div></div>
-                        <div class="field span-2" data-types="series"><span>Directores</span><div data-chip-mount="directors" data-placeholder="Escribe el nombre del director…"></div></div>
+                        <div class="field span-2" data-types="series"><span id="lbl_actors">Actores</span><div data-chip-mount="actors" data-placeholder="Escribe un nombre (o pega varios separados por comas)…"></div></div>
+                        <div class="field span-2" data-types="series"><span id="lbl_directors">Directores</span><div data-chip-mount="directors" data-placeholder="Escribe el nombre del director…"></div></div>
                         <label class="field"><span id="lbl_progress">Progreso</span><input type="number" data-field="progress" data-num min="0" placeholder="0"></label>
                         <label class="field" data-types="book"><span>Total de páginas</span><input type="number" data-field="pages" data-num min="0" placeholder="0"></label>
                         <label class="field" data-types="series anime"><span>Total de episodios</span><input type="number" data-field="totalEpisodes" data-num min="0" placeholder="0"></label>
@@ -1085,6 +1089,10 @@
     <script src="watch.js"></script>
     <script src="couplekit.js"></script>
     <script src="queuekit.js"></script>
+    <script src="personviews.js"></script>
+    <script src="autocouples.js"></script>
+    <script src="varietykit.js"></script>
+    <script src="variety.js"></script>
     <script src="queue.js"></script>
     <script src="characters.js"></script>
     <script src="web.js"></script>
